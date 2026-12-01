@@ -59,7 +59,7 @@ with sqlite3.connect(student_path) as conn:
     if not new_ids:
         first_id = int(original.Student_id.max()) + 1
         new_ids = list(range(first_id, first_id + 3))
-        new = pd.DataFrame({'Student_id': new_ids, 'Student_name': ['Новый студент 1', 'Новый студент 2', 'Новый студент 3'], 'School_id': [1, 2, 3]})
+        new = pd.DataFrame({'Student_id': new_ids, 'Student_name': ['Артём', 'Полина', 'Максим'], 'School_id': [1, 2, 3]})
         new.to_sql('Students', conn, if_exists='append', index=False)
         conn.executemany('INSERT INTO lab4_added_students VALUES (?)', [(i,) for i in new_ids])
     conn.execute('CREATE TABLE IF NOT EXISTS Cars (Car TEXT NOT NULL, Student_Id INTEGER NOT NULL REFERENCES Students(Student_id))')
@@ -68,11 +68,12 @@ with sqlite3.connect(student_path) as conn:
             pd.DataFrame({'Car': [car], 'Student_Id': [ident]}).to_sql('Cars', conn, if_exists='append', index=False)
     after = pd.read_sql_query('SELECT * FROM Students ORDER BY Student_id', conn)
     pd.testing.assert_frame_equal(original, after[after.Student_id.isin(original.Student_id)].reset_index(drop=True))
-    student_cars = pd.read_sql_query('SELECT s.Student_name AS Student_Name, c.Car FROM Students s JOIN Cars c ON s.Student_id=c.Student_Id JOIN lab4_added_students a ON a.student_id=s.Student_id ORDER BY s.Student_id', conn)
+    student_cars = pd.read_sql_query('SELECT s.Student_name AS Student_Name, c.Car FROM Students s LEFT JOIN Cars c ON s.Student_id=c.Student_Id ORDER BY s.Student_id', conn)
     student_cars.to_excel(OUT / 'task2.xlsx', index=False)
     show('2. Все студенты после добавления', after.to_string(index=False))
-    show('2. Новые студенты и автомобили', student_cars.to_string(index=False))
-assert len(student_cars) == 3
+    show('2. Все студенты и автомобили', student_cars.to_string(index=False))
+assert len(student_cars) == len(after)
+assert student_cars.Car.notna().sum() == 3
 
 # 3. SQLAlchemy: создание, запись и два вида чтения.
 lab_path = OUT / 'lab.db'
