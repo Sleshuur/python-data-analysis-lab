@@ -42,23 +42,36 @@ with sqlite3.connect(test_path) as conn:
         print(f'ID школы: {row.School_Id}; Название школы: {row.School_Name}; Количество мест: {row.Place_Count}')
     for row in teachers.itertuples(index=False):
         print(f'ID учителя: {row.Teacher_Id}; Имя: {row.Teacher_Name}; ID школы: {row.School_Id}; Дата: {row.Joining_Date}; Специализация: {row.Speciality}; Зарплата: {row.Salary}; Опыт: {row.Experience}')
-    show('1.4Б Учитель и название школы', school_names.to_string(index=False))
+    for row in school_names.itertuples(index=False):
+        print(f'ID Учителя: {row.Teacher_Id}\nИмя учителя: {row.Teacher_Name}\nID школы: {row.School_Id}\nНазвание школы: {row.School_Name}\nДата начала работы: {row.Joining_Date}\nСпециализация: {row.Speciality}\nЗарплата: {row.Salary}\nОпыт работы: {row.Experience}\n')
 assert teachers.Experience.notna().all()
 
-# 2. Копируем выданный Students.db, исходный файл не меняем.
-student_path = OUT / 'Students_work.db'
-shutil.copy2(ROOT / 'Students.db', student_path)
+# 2. Дополняем Students.db на месте, сохраняя все прежние строки.
+student_path = ROOT / 'Students.db'
+backup = OUT / 'Students_before_lab4.db'
+if not backup.exists():
+    shutil.copy2(student_path, backup)
 with sqlite3.connect(student_path) as conn:
     original = pd.read_sql_query('SELECT * FROM Students ORDER BY Student_id', conn)
-    show('2. Исходные студенты', original.to_string(index=False))
-    new_ids = [int(original.Student_id.max()) + i for i in range(1, 4)]
-    new = pd.DataFrame({'Student_id': new_ids, 'Student_name': ['Студент 5', 'Студент 6', 'Студент 7'], 'School_id': [1, 2, 3]})
-    new.to_sql('Students', conn, if_exists='append', index=False)
-    cars = pd.DataFrame({'Car': ['Лада', 'Киа', 'Тойота'], 'Student_Id': new_ids})
-    cars.to_sql('Cars', conn, if_exists='fail', index=False)
-    student_cars = pd.read_sql_query('SELECT s.Student_name, c.Car FROM Students AS s JOIN Cars AS c ON s.Student_id=c.Student_Id ORDER BY s.Student_id', conn)
+    show('2. До добавления', original.to_string(index=False))
+    conn.execute('CREATE TABLE IF NOT EXISTS lab4_added_students (student_id INTEGER PRIMARY KEY)')
+    new_ids = [row[0] for row in conn.execute('SELECT student_id FROM lab4_added_students ORDER BY student_id')]
+    if not new_ids:
+        first_id = int(original.Student_id.max()) + 1
+        new_ids = list(range(first_id, first_id + 3))
+        new = pd.DataFrame({'Student_id': new_ids, 'Student_name': ['Новый студент 1', 'Новый студент 2', 'Новый студент 3'], 'School_id': [1, 2, 3]})
+        new.to_sql('Students', conn, if_exists='append', index=False)
+        conn.executemany('INSERT INTO lab4_added_students VALUES (?)', [(i,) for i in new_ids])
+    conn.execute('CREATE TABLE IF NOT EXISTS Cars (Car TEXT NOT NULL, Student_Id INTEGER NOT NULL REFERENCES Students(Student_id))')
+    for ident, car in zip(new_ids, ['Лада', 'Киа', 'Тойота']):
+        if not conn.execute('SELECT 1 FROM Cars WHERE Student_Id=?', (ident,)).fetchone():
+            pd.DataFrame({'Car': [car], 'Student_Id': [ident]}).to_sql('Cars', conn, if_exists='append', index=False)
+    after = pd.read_sql_query('SELECT * FROM Students ORDER BY Student_id', conn)
+    pd.testing.assert_frame_equal(original, after[after.Student_id.isin(original.Student_id)].reset_index(drop=True))
+    student_cars = pd.read_sql_query('SELECT s.Student_name AS Student_Name, c.Car FROM Students s JOIN Cars c ON s.Student_id=c.Student_Id JOIN lab4_added_students a ON a.student_id=s.Student_id ORDER BY s.Student_id', conn)
     student_cars.to_excel(OUT / 'task2.xlsx', index=False)
-    show('2. Студенты и автомобили', student_cars.to_string(index=False))
+    show('2. Все студенты после добавления', after.to_string(index=False))
+    show('2. Новые студенты и автомобили', student_cars.to_string(index=False))
 assert len(student_cars) == 3
 
 # 3. SQLAlchemy: создание, запись и два вида чтения.
@@ -97,26 +110,21 @@ with sqlite3.connect(big_path) as conn:
     conn.execute('CREATE TABLE events (id INTEGER PRIMARY KEY, category INTEGER NOT NULL, amount INTEGER NOT NULL)')
     for start in range(0, rows_total, batch_size):
         conn.executemany('INSERT INTO events VALUES (?, ?, ?)', ((i + 1, i % 10, i % 101) for i in range(start, start + batch_size)))
-    before_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    t_full, full = timed(lambda: pd.read_sql_query('SELECT * FROM events', conn))
-    after_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    full_agg = full.groupby('category').agg(total=('amount', 'sum'), count=('id', 'size')).sort_index()
-    full_mem = int(full.memory_usage(deep=True).sum())
-    del full
-    gc.collect()
-    t_chunk_start = perf_counter()
-    pieces = []
-    biggest_chunk = 0
-    for chunk in pd.read_sql_query('SELECT * FROM events', conn, chunksize=100_000):
-        biggest_chunk = max(biggest_chunk, int(chunk.memory_usage(deep=True).sum()))
-        pieces.append(chunk.groupby('category').agg(total=('amount', 'sum'), count=('id', 'size')))
-    chunk_agg = pd.concat(pieces).groupby(level=0).sum().sort_index()
-    t_chunk = perf_counter() - t_chunk_start
-    sql_agg = pd.read_sql_query('SELECT category, SUM(amount) AS total, COUNT(*) AS count FROM events GROUP BY category ORDER BY category', conn).set_index('category')
-    pd.testing.assert_frame_equal(full_agg, chunk_agg)
-    pd.testing.assert_frame_equal(full_agg, sql_agg)
-    show('5. Память / время', f'целая таблица: {t_full:.3f} c, память DataFrame {full_mem:,} байт, пик RSS процесса {after_peak:,} (до {before_peak:,}); чанки: {t_chunk:.3f} c, максимум одного чанка {biggest_chunk:,} байт')
-    show('5. Все три агрегации совпали', sql_agg.to_string())
+    conn.commit()
+import subprocess
+import sys
+import json
+measured = []
+for mode in ['full', 'chunks']:
+    result = subprocess.run([sys.executable, str(ROOT / 'measure_events.py'), str(big_path), mode], capture_output=True, text=True, check=True)
+    measured.append(json.loads(result.stdout))
+with sqlite3.connect(big_path) as conn:
+    sql_agg = pd.read_sql_query('SELECT category, SUM(amount) AS total, COUNT(*) AS count FROM events GROUP BY category ORDER BY category', conn)
+for result in measured:
+    actual = pd.DataFrame(result.pop('aggregation'))
+    pd.testing.assert_frame_equal(actual, sql_agg, check_dtype=False)
+show('5. Изолированные замеры (RSS в МиБ, время чтения и агрегации)', pd.DataFrame(measured).to_string(index=False))
+show('5. Все агрегации совпали', sql_agg.to_string(index=False))
 
 # 6. Три способа записи 200 000 строк; равные условия, отдельные SQLite-файлы.
 bulk = pd.DataFrame({'id': np.arange(200_000, dtype=np.int64), 'category': np.arange(200_000) % 10, 'amount': np.arange(200_000) % 101})
@@ -127,7 +135,10 @@ for method in ['default', 'multi', 'executemany']:
     with sqlite3.connect(path) as conn:
         if method == 'executemany':
             conn.execute('CREATE TABLE records (id INTEGER, category INTEGER, amount INTEGER)')
-            duration, _ = timed(lambda: conn.executemany('INSERT INTO records VALUES (?, ?, ?)', bulk.itertuples(index=False, name=None)))
+            def native_insert():
+                conn.executemany('INSERT INTO records VALUES (?, ?, ?)', bulk.itertuples(index=False, name=None))
+                conn.commit()
+            duration, _ = timed(native_insert)
         else:
             args = {'name': 'records', 'con': conn, 'if_exists': 'fail', 'index': False}
             if method == 'multi': args.update(method='multi', chunksize=300)
@@ -163,12 +174,13 @@ parquet = OUT / 'bulk.parquet'
 bulk.to_parquet(parquet, index=False)
 with duckdb.connect() as con:
     t_duck, duck = timed(lambda: con.execute('SELECT category, COUNT(*) AS count, SUM(amount) AS total FROM read_parquet(?) GROUP BY category ORDER BY category', [str(parquet)]).df())
-with sqlite3.connect(OUT / 'insert_executemany.db') as conn:
+with sqlite3.connect(OUT / 'duck_comparison.db') as conn:
     t_chain_start = perf_counter()
+    pd.read_parquet(parquet).to_sql('records', conn, index=False, if_exists='replace')
     chain = pd.read_sql_query('SELECT * FROM records', conn).groupby('category').agg(count=('id', 'size'), total=('amount', 'sum')).reset_index()
     t_chain = perf_counter() - t_chain_start
 pd.testing.assert_frame_equal(duck, chain, check_dtype=False)
-show('8. Parquet/DuckDB и SQLite/pandas', f'DuckDB {t_duck:.4f} c; SQLite -> pandas {t_chain:.4f} c\n{duck.to_string(index=False)}')
+show('8. Parquet/DuckDB и SQLite/pandas', f'DuckDB {t_duck:.4f} c; Parquet -> pandas -> SQLite -> pandas {t_chain:.4f} c\n{duck.to_string(index=False)}')
 
 # 9. ETL: фильтрация и выборка в SQL, обогащение в pandas, загрузка обратно.
 source = pd.read_sql_query(text('SELECT id, name, department, salary, hire_date FROM employees WHERE department = :department').bindparams(department='IT'), engine, parse_dates=['hire_date'])
