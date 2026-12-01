@@ -14,3 +14,4 @@ labs/02_numpy_pandas/data/
 labs/03_pandas_storage/results/*
 !labs/03_pandas_storage/results/orders_final.csv
 !labs/03_pandas_storage/results/formats_comparison.csv
+labs/04_databases/results/
