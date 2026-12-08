@@ -1,0 +1,3 @@
+backend,rows,memory_MB,groupby_seconds_median_3
+NumPy object,1000000,158.999061,0.037419849000002614
+Arrow,1000000,23.999061,0.020679775999951744
