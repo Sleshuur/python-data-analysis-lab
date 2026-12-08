@@ -1,0 +1,26 @@
+{
+  "mode": "pandas",
+  "seconds_read_and_compute": 1.0773873320000007,
+  "rows": 5000000,
+  "data_memory_MB": 330.000132,
+  "result": [
+    {
+      "category": "A",
+      "sum": 312594000.0,
+      "mean": 500.45067040224137,
+      "count": 624625
+    },
+    {
+      "category": "B",
+      "sum": 312593625.0,
+      "mean": 500.45007004202523,
+      "count": 624625
+    },
+    {
+      "category": "C",
+      "sum": 312593250.0,
+      "mean": 500.4494696818091,
+      "count": 624625
+    }
+  ]
+}
