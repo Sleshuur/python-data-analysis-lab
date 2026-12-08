@@ -72,3 +72,15 @@ python labs/04_databases/run_lab.py
 Для запуска из Jupyter откройте `labs/04_databases/01_databases.ipynb` и выполните ячейки последовательно. Задания 5–6 обрабатывают 2 млн и 200 тыс. строк и могут выполняться несколько минут.
 
 Задание 2 ЛР4 дополняет `labs/04_databases/Students.db` на месте: существующие записи сохраняются, добавляются три студента и их автомобили. Повторный запуск не создаёт дубли. До первого изменения создаётся резервная копия `results/Students_before_lab4.db`. Excel: `results/task2.xlsx`. Замеры памяти выполняются в отдельных процессах Linux/Codespaces; в задаче 8 учитывается полная цепочка Parquet → pandas → SQLite → pandas.
+
+## Лабораторная работа №5 — Apache Arrow и большие данные
+
+[Ноутбук с выполненными ячейками](labs/05_arrow/01_arrow.ipynb) · [Код запуска](labs/05_arrow/run_lab.py) · [Описание всех 9 заданий](labs/05_arrow/README.md).
+
+```bash
+git pull --ff-only
+python -m pip install -r labs/05_arrow/requirements.txt
+python labs/05_arrow/run_lab.py
+```
+
+Полные объёмы: 1 млн, 200 тыс., 300 тыс. и 5 млн строк. CSV/Parquet создаются автоматически. Modin работает через локальный Dask; Docker не требуется. Результаты измерений находятся в `labs/05_arrow/results/`. Режим `--quick` предназначен только для отладки. Проверено на Python 3.12; замеры на вашем ПК будут отличаться.
