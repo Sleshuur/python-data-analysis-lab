@@ -1,0 +1,30 @@
+{
+  "mode": "outcore",
+  "seconds_read_and_compute": 35.37240984700003,
+  "rows": 5000000,
+  "logical_bytes": 926250000,
+  "worker_limit_bytes": 805306368,
+  "spilled_disk_bytes": 1756042889,
+  "spilled_memory_bytes": 2276052308,
+  "worker_count": 1,
+  "result": [
+    {
+      "category": "A",
+      "sum": 312594000.0,
+      "mean": 500.45067040224137,
+      "count": 624625
+    },
+    {
+      "category": "B",
+      "sum": 312593625.0,
+      "mean": 500.45007004202523,
+      "count": 624625
+    },
+    {
+      "category": "C",
+      "sum": 312593250.0,
+      "mean": 500.4494696818091,
+      "count": 624625
+    }
+  ]
+}
