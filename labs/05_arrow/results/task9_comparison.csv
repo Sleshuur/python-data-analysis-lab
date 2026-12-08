@@ -1,0 +1,4 @@
+mode,seconds_read_and_compute,rows,data_memory_MB,partitions,lazy_plan_tasks
+pandas,1.0773873320000007,5000000,330.000132,,
+arrow,0.26248606900003324,5000000,106.250132,,
+dask_arrow,0.5981917780000003,5000000,,50.0,508.0
