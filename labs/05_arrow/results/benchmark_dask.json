@@ -1,0 +1,27 @@
+{
+  "mode": "dask",
+  "seconds_read_and_compute": 1.065310430000011,
+  "rows": 5000000,
+  "partitions": 50,
+  "lazy_plan_tasks": 458,
+  "result": [
+    {
+      "category": "A",
+      "sum": 312594000.0,
+      "mean": 500.45067040224137,
+      "count": 624625
+    },
+    {
+      "category": "B",
+      "sum": 312593625.0,
+      "mean": 500.45007004202523,
+      "count": 624625
+    },
+    {
+      "category": "C",
+      "sum": 312593250.0,
+      "mean": 500.4494696818091,
+      "count": 624625
+    }
+  ]
+}
