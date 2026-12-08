@@ -1,0 +1,6 @@
+# Совместимый набор, проверенный для этой лабораторной (Python 3.11/3.12).
+numpy>=1.26,<3
+pandas==2.2.3
+pyarrow==26.0.1
+dask[dataframe,distributed]==2024.12.1
+modin[dask]==0.32.0
