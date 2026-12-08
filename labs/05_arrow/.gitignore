@@ -1,0 +1,6 @@
+results/*
+!results/*.csv
+!results/*.json
+results/lab_data.csv
+__pycache__/
+.ipynb_checkpoints/
