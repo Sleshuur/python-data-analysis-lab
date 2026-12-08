@@ -15,3 +15,8 @@ labs/03_pandas_storage/results/*
 !labs/03_pandas_storage/results/orders_final.csv
 !labs/03_pandas_storage/results/formats_comparison.csv
 labs/04_databases/results/
+
+labs/05_arrow/results/*
+!labs/05_arrow/results/*.csv
+!labs/05_arrow/results/*.json
+labs/05_arrow/results/lab_data.csv
